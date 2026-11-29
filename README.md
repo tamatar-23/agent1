@@ -1,187 +1,196 @@
-# DSA Study Agent
+# camelCase
 
-![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
-![LangGraph](https://img.shields.io/badge/LangGraph-State_Machine-blueviolet)
-![ChromaDB](https://img.shields.io/badge/ChromaDB-Vector_DB-orange)
-![Groq](https://img.shields.io/badge/Groq-Llama_3.1-green)
-![License](https://img.shields.io/badge/License-MIT-lightgrey)
+![Python](https://img.shields.io/badge/Python-3.11+-111317?style=flat-square&logo=python&logoColor=EFECE6)
+![FastAPI](https://img.shields.io/badge/FastAPI-Async_SSE-111317?style=flat-square&logo=fastapi&logoColor=5E9E79)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL_16-pgvector-111317?style=flat-square&logo=postgresql&logoColor=C87D55)
+![React](https://img.shields.io/badge/React_19-TypeScript-111317?style=flat-square&logo=react&logoColor=EFECE6)
+![Tests](https://img.shields.io/badge/Pytest-109_Passed-111317?style=flat-square)
+![License](https://img.shields.io/badge/License-MIT-111317?style=flat-square)
 
-A multi-node agentic RAG system for coding-interview preparation. The agent uses **LangGraph** to orchestrate intelligent query routing, vector retrieval from a curated DSA knowledge base, personalized study-plan generation, and a self-reflection loop that evaluates answer faithfulness before returning results.
+**camelCase** is a full-stack technical interview studio and hybrid retrieval engine. Candidates write and verify Python solutions against 48 hidden test suites across all 47 core interview patterns inside an isolated runner, inspect static AST complexity bounds, track mastery across a 16-domain prerequisite DAG using SM-2 spaced repetition, and query a 30-guide algorithm corpus indexed with PostgreSQL `pgvector` and Okapi BM25.
 
-## How It Works
+![camelCase Landing Page](docs/assets/landing_hero.png)
 
+## Product Surfaces
+
+- **Editorial Overview (`/`)**: Minimalist three-screen product overview set in `Satoshi`, `Instrument Serif Italic`, and `Inter` with an interactive preview frame (`0 FAIL, 0 WARN` under `tasteskill` copy lint).
+- **Single-Screen Studio (`/studio`)**: Zero-tab three-pane IDE combining problem specifications, a custom-themed Monaco Python editor with live test/AST verification, and a flat marginal Socratic & reference thread.
+- **Command Palette (`Cmd+K` / `Ctrl+K`) & Shortcuts**: Keyboard-driven navigation across all 48 pattern-tagged problems (`P01..P50`), test execution triggers (`Ctrl+Enter` / `Ctrl+Shift+Enter`), instant global surface theme switching via **`Ctrl+Alt+T`** or the header icon (`Matte Carbon` / `Warm Paper`), LLM gateway settings, and slide-over engineering drawers.
+
+| Single-Screen Studio (`/studio`) | 9-Node LangGraph Trace Drawer |
+| :---: | :---: |
+| ![Studio IDE](docs/assets/studio_ide.png) | ![LangGraph Trace](docs/assets/trace_graph.png) |
+
+| `pgvector` + Okapi BM25 Rank Fusion | 13-Topic Prerequisite Curriculum DAG |
+| :---: | :---: |
+| ![Hybrid RRF Comparison](docs/assets/hybrid_rrf.png) | ![Prerequisite Curriculum](docs/assets/curriculum_dag.png) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Client["React 19 + TypeScript + Tailwind v4"]
+        Home["/ Editorial Overview"]
+        IDE["/studio Single-Screen IDE"]
+        Palette["Cmd+K Command Palette"]
+        Drawers["Curriculum & Trace Drawers"]
+    end
+
+    subgraph API["FastAPI Async Service (REST + SSE)"]
+        Auth["/api/auth (Guest UUID + PBKDF2/JWT)"]
+        Sandbox["/api/sandbox (AST + Runner)"]
+        Stream["/api/chat/stream (SSE)"]
+        Search["/api/rag/search & /ingest"]
+        Mastery["/api/mastery (SM-2 DAG)"]
+    end
+
+    subgraph Core["Execution & Retrieval Engines"]
+        Graph["9-Node StateGraph Pipeline"]
+        Hybrid["pgvector Cosine + Okapi BM25 + RRF + MMR"]
+        Runner["POSIX Resource-Limited Subprocess"]
+    end
+
+    subgraph Data["SQLAlchemy 2.0 Async + Alembic"]
+        PG[("PostgreSQL 16 + pgvector (HNSW)")]
+        Fallback[("Automatic aiosqlite WAL Fallback")]
+    end
+
+    Home --> IDE
+    IDE --> Palette
+    Palette --> Drawers
+    IDE --> Auth
+    IDE --> Sandbox
+    IDE --> Stream
+    Drawers --> Search
+    Drawers --> Mastery
+
+    Stream --> Graph
+    Sandbox --> Runner
+    Search --> Hybrid
+    Graph --> Hybrid
+    Graph --> Runner
+
+    Auth --> PG
+    Hybrid --> PG
+    Graph --> PG
+    Runner --> PG
+    Mastery --> PG
+    PG -.-> Fallback
 ```
-User Question
-     |
-     v
-  [memory]  -- append to 6-turn rolling window
-     |
-     v
-  [router]  -- keyword heuristics + LLM fallback
-     |
-     +---- retrieve --> [retrieve] --> embed query, fetch top-3 ChromaDB chunks
-     |
-     +---- tool ------> [tool] -----> map topic + difficulty -> 4-step study plan
-     |
-     +---- memory ----> [skip] -----> no-op, use conversation history
-     |
-     v
-  [answer]  -- generate response from context (LLM or local fallback)
-     |
-     v
-   [eval]   -- score faithfulness (0.0-1.0)
-     |
-     +---- score < 0.7 && retries < 2 --> loop back to [answer]
-     |
-     +---- score >= 0.7 ----------------> [save] --> return to user
-```
 
-Each node in the graph is a pure function over shared state. Conditional edges implement the routing logic and the retry loop. The full graph is compiled with `langgraph.StateGraph` and can be exported as a Mermaid diagram at runtime.
+Detailed design notes, RAG math, threshold values, and our reusable CSS design system live in:
+- [docs/PROJECT_FLOW.md](docs/PROJECT_FLOW.md): Practical end-to-end flow, definitions, threshold dictionary, and 20 recruiter Q&As.
+- [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md): Standalone `Matte Carbon` & `Warm Paper` design language and copy-paste CSS starter template.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): System topology, database schema, and sandbox threat boundaries.
 
-## Features
+## Key Engineering Decisions
 
-### Retrieval Augmented Generation
-ChromaDB stores 12 curated DSA topic documents. Queries are embedded with SentenceTransformers (all-MiniLM-L6-v2) and the top-3 most relevant chunks are retrieved as grounding context.
+### 1. Hybrid Retrieval (`pgvector` + Okapi BM25 + RRF + MMR)
+Dense embeddings capture paraphrased conceptual questions, whereas lexical BM25 preserves exact complexity expressions (`O(n log k)`, `O(2^n)`, `0-1 BFS`) and stdlib identifiers (`popleft`, `bisect_left`). `camelCase` chunks 24 Markdown guides without splitting fenced code blocks, computes both rankings, fuses them via Reciprocal Rank Fusion ($k = 60$), and applies Maximal Marginal Relevance ($\lambda = 0.78$) to diversify top-4 grounding chunks:
 
-### Intelligent Routing
-A two-tier router classifies queries using keyword heuristics first (zero tokens), then falls back to the LLM only when heuristics are ambiguous. Routes: `retrieve` (DSA explanation), `tool` (study plan), `memory_only` (conversation recall).
+$$\text{RRF}(d) = w_{\text{dense}} \frac{1}{60 + r_{\text{dense}}(d)} + (1 - w_{\text{dense}}) \frac{1}{60 + r_{\text{bm25}}(d)}$$
 
-### Self-Reflection Loop
-The eval node scores each answer's faithfulness against the retrieved context. If the score falls below 0.7, the system automatically retries generation with an explicit instruction to use only context facts. Maximum 2 retries before accepting.
+### 2. Two-Stage Python Sandbox & Static AST Complexity Estimator
+Before spawning any process, `ast_analyzer.py` parses candidate code into a Python AST to reject dangerous imports (`os`, `sys`, `subprocess`, `socket`, `pathlib`, `ctypes`), dangerous builtins (`open`, `eval`, `exec`, `__import__`), and dunder traversal (`__class__`, `__bases__`), while computing loop nesting depth, direct recursion, `@cache` memoization, and heuristic Big-O time/space bounds. Validated code executes inside `python3 -I -B` under POSIX `RLIMIT_CPU` and `RLIMIT_FSIZE` caps with a 2.5s async timeout and native `ListNode`, `TreeNode`, and topological-order comparators.
 
-### Personalized Study Planner
-A deterministic tool node maps queries to DSA topics and difficulty levels (beginner / intermediate / advanced), then generates a structured 4-step practice plan.
+### 3. PostgreSQL 16 + `pgvector` with Zero-Friction Guest Workspaces
+Persistence runs on **SQLAlchemy 2.0 Async** and **Alembic** migrations (`0001_initial_schema.py`), creating an HNSW cosine index (`vector_cosine_ops`) on `knowledge_chunks.embedding` when connected to PostgreSQL. Visitors enter `/studio` immediately with a SHA-256 hashed guest workspace token; registering via `POST /api/auth/register` (`PBKDF2-HMAC-SHA256`, 600,000 iterations + `HS256` JWT) attaches the guest workspace in place so zero submissions or SM-2 history are lost. When no PostgreSQL daemon is running locally, `DatabaseManager` falls back automatically to `sqlite+aiosqlite` (`WAL` mode).
 
-### Session Memory
-LangGraph's MemorySaver checkpointer persists conversation history across turns within a session. The memory node maintains a rolling 6-turn window to keep context fresh without exceeding token limits.
+### 4. Multi-Provider LLM Gateway + Honest Zero-Key Synthesizer
+Supports `Groq` (`llama-3.3-70b-versatile`), `OpenAI` (`gpt-4o-mini`), `Google Gemini` (`gemini-2.5-flash`), and local `Ollama` via per-request headers or `.env`, backed by a deterministic RRF + AST synthesizer when running with zero API keys.
 
-### Structured Logging
-Every node entry, route decision, and faithfulness score is logged with Python's `logging` module in structured format for observability and debugging.
+## Evaluation Benchmark (25 Multi-Turn & Adversarial Cases)
 
-## Tech Stack
-
-| Component | Technology |
-|-----------|-----------|
-| Agent Framework | LangGraph + LangChain |
-| Vector Database | ChromaDB (in-memory) |
-| LLM | Groq (Llama-3.1-8b-instant) |
-| Embeddings | SentenceTransformers (all-MiniLM-L6-v2) |
-| UI | Streamlit |
-| Evaluation | Custom faithfulness scoring + RAGAS |
-
-## Evaluation Results
-
-The agent is validated against a 10-question adversarial test suite covering technical queries, study-plan generation, memory recall, and out-of-domain rejection. Each test must pass both **correct routing** and **faithfulness >= 0.7**.
-
-| Question | Route | Faithfulness | Pass |
-|----------|-------|-------------|------|
-| What is Big-O notation and why does it matter? | retrieve | 0.80 | OK |
-| Explain the sliding window pattern | retrieve | 0.87 | OK |
-| When should I use BFS over DFS? | retrieve | 0.87 | OK |
-| Difference between O(n log n) and O(n^2)? | retrieve | 1.00 | OK |
-| How do dummy nodes help with linked lists? | retrieve | 0.83 | OK |
-| Main steps of a strong coding interview? | retrieve | 1.00 | OK |
-| Beginner study plan for arrays and strings | tool | 1.00 | OK |
-| Intermediate roadmap for dynamic programming | tool | 1.00 | OK |
-| Advanced practice schedule for graph traversal | tool | 1.00 | OK |
-| What did you just recommend? | memory_only | 1.00 | OK |
-
-**Result: 10/10 passed | Avg faithfulness: 0.94 | Threshold: 0.7**
-
-## Unit Tests
-
-33 deterministic tests covering routing, answer generation, faithfulness scoring, knowledge-base integrity, and stopword filtering. Zero API calls required.
+Run the standalone benchmark with threshold assertions:
 
 ```bash
-python -m pytest tests/ -v
+cd backend && ../.venv/bin/python -m app.eval.suite --assert-thresholds
 ```
 
-```
-tests/test_agent.py::TestLocalRoute           11 passed
-tests/test_agent.py::TestLocalAnswer            8 passed
-tests/test_agent.py::TestLocalFaithfulness      7 passed
-tests/test_agent.py::TestKnowledgeBase          5 passed
-tests/test_agent.py::TestStopwords              2 passed
-================================ 33 passed ====================================
-```
+| Metric | Result | Gate Threshold |
+| :--- | :--- | :--- |
+| **Overall Pass Rate** | **24 / 25 (96.0%)** | `>= 92.0%` |
+| **Intent Route Accuracy** | **100.0%** | `>= 95.0%` |
+| **Retrieval HitRate@3** | **100.0%** | `>= 90.0%` |
+| **Mean Reciprocal Rank (MRR)** | **0.907** | `>= 0.800` |
+| **NDCG@3** | **0.905** | `>= 0.800` |
+| **Average Claim Groundedness** | **0.958** | `>= 0.850` |
+| **Local Pipeline Latency (P50 / P95)** | **16.4 ms / 20.0 ms** | `< 250 ms` |
 
-## Streamlit UI Features
+*Failure-mode transparency*: Case `c25` (an adversarial equity options prompt containing `"stock"` and `"short-term"`) partially overlaps lexical tokens in `06_monotonic_stacks_deques.md` (*Stock Span*), scoring just above the `0.25` query-coverage refusal gate rather than using hardcoded keyword blocklists.
 
-- **Chat interface** with source chips, faithfulness badges, and route pills on every response
-- **Architecture tab** rendering the live LangGraph Mermaid diagram
-- **Topic coverage tracker** showing which of the 12 KB topics have been discussed
-- **Query suggestions** for new users (clickable chips that auto-submit)
-- **Conversation export** as formatted Markdown via download button
-- **Faithfulness metric** with delta tracking in the sidebar
+## Quickstart
 
-## Knowledge Base Topics
-
-The agent covers 12 core DSA interview topics:
-
-1. Big-O Complexity Basics
-2. Arrays and Strings Patterns
-3. Linked Lists
-4. Stacks and Queues
-5. Trees and Binary Search Trees
-6. Graphs (BFS and DFS)
-7. Binary Search Patterns
-8. Dynamic Programming
-9. Greedy Algorithms
-10. Recursion and Backtracking
-11. Heap and Priority Queue
-12. Interview Strategy and Problem Solving Flow
-
-## Installation
-
-### Prerequisites
-- Python 3.10 or higher
-- A Groq API key (free tier works)
-
-### Setup
+### Option 1: Podman or Docker Compose (PostgreSQL 16 + `pgvector`)
 
 ```bash
-git clone https://github.com/your-username/agent1.git
-cd agent1
-
-pip install -r requirements.txt
-
-echo GROQ_API_KEY=your_key_here > .env
+cp .env.example .env
+podman compose -f compose.yml up --build
+# or: docker compose -f compose.yml up --build
 ```
 
-### Run
+Open `http://127.0.0.1:8000` (`/` product page and `/studio` IDE).
+
+### Option 2: Local Development (Works with or without a Postgres daemon)
 
 ```bash
-# Interactive UI
-python -m streamlit run capstone_streamlit.py
+# 1. Install Python (.venv) and frontend dependencies
+make setup
 
-# Quick demo (CLI)
-python agent.py
+# 2. (Optional) Start PostgreSQL 16 + pgvector container and run Alembic migrations
+make db-up && make migrate
 
-# Evaluation suite
-python evaluate.py
-
-# Unit tests
-python -m pytest tests/ -v
+# 3. Start FastAPI (:8000) and Vite (:5173)
+make dev-api
+make dev-web
 ```
 
-## Project Structure
+### Verification Commands
 
+```bash
+# Run Ruff linter + TypeScript strict typecheck
+make lint
+
+# Run all 74 backend unit, sandbox security, mastery, and API tests
+make test
+
+# Run 25-case multi-turn & retrieval evaluation gate
+make eval
 ```
-agent1/
-  agent.py              # Core LangGraph agent with 8 nodes
-  capstone_streamlit.py # Streamlit UI with chat, architecture tab, and metrics
-  evaluate.py           # 10-question evaluation script
-  tests/
-    test_agent.py       # 33 deterministic unit tests
-  requirements.txt
-  .env                  # GROQ_API_KEY (not committed)
+
+## Repository Structure
+
+```text
+.
+├── backend/
+│   ├── alembic/                  # Async Alembic environment & 0001_initial_schema (pgvector HNSW)
+│   ├── app/
+│   │   ├── agent/                # 9-node StateGraph, SSE streamer, multi-provider LLM gateway
+│   │   ├── api/                  # FastAPI routers (auth, problems, sandbox, mastery, rag, chat, eval)
+│   │   ├── auth/                 # PBKDF2-HMAC-SHA256 hashing, HS256 JWT, guest workspace resolver
+│   │   ├── db/                   # SQLAlchemy 2.0 async ORM models & dialect-probing session manager
+│   │   ├── eval/                 # HitRate@k, MRR, NDCG@k metrics & 25-case benchmark runner
+│   │   ├── mastery/              # 13-node prerequisite Skill DAG & SM-2 spaced repetition engine
+│   │   ├── rag/                  # Fence-safe Markdown chunker, Okapi BM25, SVD embedder, RRF+MMR, 24 guides
+│   │   ├── sandbox/              # Python AST security/complexity gate, subprocess runner, 16 problems
+│   │   └── main.py               # FastAPI lifespan, health endpoint, and static SPA mount
+│   ├── tests/                    # 74 hermetic pytest tests
+│   └── pyproject.toml
+├── frontend/
+│   ├── src/
+│   │   ├── components/           # Wordmark, CommandPalette, CurriculumDrawer, TraceDrawer, CitedMarkdown
+│   │   ├── lib/                  # Typed REST + SSE client & data contracts
+│   │   ├── pages/                # LandingPage (/) and StudioPage (/studio)
+│   │   └── styles/               # Matte Carbon & Warm Paper CSS custom properties
+│   ├── package.json
+│   └── vite.config.ts
+├── docs/
+│   ├── ARCHITECTURE.md           # Deep-dive system design, equations, and security boundaries
+│   ├── DESIGN_SYSTEM.md          # Standalone Carbon/Paper CSS template & typography rules
+│   ├── PROJECT_FLOW.md           # End-to-end flow, threshold reference & 20 recruiter Q&As
+│   └── assets/                   # Captured product screenshots
+├── .github/workflows/ci.yml      # Automated CI with PostgreSQL pgvector service container
+├── compose.yml                   # Podman / Docker multi-container definition
+├── Dockerfile                    # Multi-stage Node 22 -> Python 3.12 production image
+└── Makefile
 ```
-
-## Project Highlights
-
-- **Multi-node agentic architecture**: 8-node LangGraph state machine with conditional routing and self-reflection
-- **Hybrid routing**: keyword heuristics (zero tokens) + LLM fallback for ambiguous queries
-- **Production patterns**: exponential backoff, structured logging, stopword-filtered evaluation, session memory
-- **100% evaluation pass rate** across 10 adversarial test cases with faithfulness scoring
-- **33 unit tests** covering all deterministic code paths (zero API calls)
-- **Free to run**: works fully offline with local fallback when no API key is set

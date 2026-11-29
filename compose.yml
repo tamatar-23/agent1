@@ -1,0 +1,38 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: camelcase-postgres
+    environment:
+      POSTGRES_USER: camelcase
+      POSTGRES_PASSWORD: camelcase
+      POSTGRES_DB: camelcase
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U camelcase -d camelcase"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: camelcase-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+asyncpg://camelcase:camelcase@postgres:5432/camelcase
+      JWT_SECRET: change-me-in-production-min-32-bytes-secret
+      LLM_PROVIDER: ${LLM_PROVIDER:-local}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:

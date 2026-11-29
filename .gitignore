@@ -1,43 +1,39 @@
 # Environment variables
 .env
+.env.*
+!.env.example
 
-# Python
+# Python & Virtual Environments
+.venv/
+venv/
+env/
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
-.Python
-env/
 build/
-develop-eggs/
 dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
 *.egg-info/
-.installed.cfg
-*.egg
+.pytest_cache/
+.ruff_cache/
 
-# Jupyter Notebook
-.ipynb_checkpoints
-
-# Virtual Environment
-venv/
-ENV/
-
-# ChromaDB
-chroma/
+# Databases
 *.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
 
-# Streamlit
-.streamlit/
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
 
-# OS specific files
+# Agent skills & local check artifacts
+.agents/
+.taste-skill/
+skills-lock.json
+
+# OS
 .DS_Store
 Thumbs.db
