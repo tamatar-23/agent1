@@ -21,7 +21,11 @@ camelCase/
 │   │   │   ├── models.py                   # 8 SQLAlchemy 2.0 ORM tables + EmbeddingVector(128) type
 │   │   │   └── session.py                  # Probes PostgreSQL :5432 first; falls back to SQLite WAL
 │   │   ├── auth/
-│   │   │   └── security.py                 # PBKDF2-HMAC-SHA256 passwords, HS256 JWTs, guest UUIDs
+│   │   │   ├── security.py                 # PBKDF2-HMAC-SHA256 passwords, HS256 JWTs, guest UUIDs
+│   │   │   └── oauth.py                    # GitHub & Google OAuth 2.0 code exchange + HMAC CSRF state
+│   │   ├── learn/
+│   │   │   ├── curriculum.py               # 4-track, 14-lesson beginner Python-to-DSA curriculum
+│   │   │   └── lessons_{a,b,c}.py          # Prose, Bezier execution flow steps & runnable micro-drills
 │   │   ├── rag/
 │   │   │   ├── corpus/01..30_*.md          # 30 authored Markdown algorithm & pattern reference guides
 │   │   │   ├── chunker.py                  # Splits Markdown along ##/### headings without cutting code
@@ -49,11 +53,14 @@ camelCase/
 │   └── tests/                              # Pytest unit, sandbox security, RAG math, and API tests
 └── frontend/
     └── src/
-        ├── App.tsx                         # Router (/ and /studio) + global Ctrl+Alt+T theme listener
+        ├── App.tsx                         # Router (/, /learn, /studio), OAuth hash capture & Ctrl+Alt+T
         ├── pages/
         │   ├── LandingPage.tsx             # 3-screen editorial overview with live preview frame
+        │   ├── LearnPage.tsx               # 14-lesson Python academy with flowing graphs & micro-drills
         │   └── StudioPage.tsx              # Zero-tab 3-pane IDE (Problem | Monaco + Console | Thread)
         ├── components/
+        │   ├── FlowingLessonDiagram.tsx    # Cubic-Bezier 14-lesson flow map & step-by-step memory stepper
+        │   ├── ReadinessPieMenu.tsx        # Navbar SVG completion pie ring + Easy/Med/Hard popover
         │   ├── CommandPalette.tsx          # Cmd+K fuzzy switcher across 48 problems & actions
         │   ├── CurriculumDrawer.tsx        # Slide-over 16-domain SVG DAG + SM-2 schedule
         │   ├── TraceDrawer.tsx             # Slide-over 9-node SVG trace + RRF rank comparison + evals

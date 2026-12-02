@@ -8,8 +8,10 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import TopicMastery
+from app.db.models import TopicMastery, Workspace
+from app.learn.curriculum import LESSONS, normalize_completed_lessons
 from app.mastery.skill_dag import SKILL_DAG, SKILL_MAP
+from app.sandbox.problem_bank import PROBLEMS
 
 
 def sm2_step(
@@ -172,7 +174,30 @@ async def build_curriculum_snapshot(db: AsyncSession, workspace_id: str) -> dict
             }
         )
 
-    readiness = round(score_sum / len(SKILL_DAG), 1)
+    ws_row = (
+        await db.execute(select(Workspace).where(Workspace.id == workspace_id))
+    ).scalar_one_or_none()
+    completed_lessons = normalize_completed_lessons(
+        (ws_row.preferences_json or {}).get("completed_lessons", []) if ws_row else []
+    )
+    python_track_total = len(LESSONS)
+    python_track_pct = (len(completed_lessons) / max(1, python_track_total)) * 100.0
+
+    dag_readiness = score_sum / len(SKILL_DAG)
+    readiness = round(min(100.0, 0.85 * dag_readiness + 0.15 * python_track_pct), 1)
+
+    difficulty_breakdown: dict[str, dict[str, int]] = {
+        "easy": {"solved": 0, "total": 0},
+        "medium": {"solved": 0, "total": 0},
+        "hard": {"solved": 0, "total": 0},
+    }
+    for prob in PROBLEMS:
+        bucket = prob.difficulty.strip().lower()
+        if bucket not in difficulty_breakdown:
+            bucket = "medium"
+        difficulty_breakdown[bucket]["total"] += 1
+        if prob.slug in solved_all:
+            difficulty_breakdown[bucket]["solved"] += 1
 
     # Rank highest-leverage recommendations: overdue first, then unlocked low-mastery tiers
     priority_candidates = sorted(
@@ -210,7 +235,14 @@ async def build_curriculum_snapshot(db: AsyncSession, workspace_id: str) -> dict
     return {
         "readiness_score": readiness,
         "problems_solved_count": len(solved_all),
+        "total_problems_count": len(PROBLEMS),
         "solved_problem_slugs": sorted(solved_all),
+        "difficulty_breakdown": difficulty_breakdown,
+        "python_track": {
+            "completed": len(completed_lessons),
+            "total": python_track_total,
+            "completed_slugs": completed_lessons,
+        },
         "nodes": nodes_out,
         "edges": edges_out,
         "recommendations": recommendations,

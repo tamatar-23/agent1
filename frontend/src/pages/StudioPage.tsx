@@ -1,9 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import Editor, { type BeforeMount } from '@monaco-editor/react';
 import { ArrowUp, Command, Play, RotateCcw, Send } from 'lucide-react';
 import { Wordmark } from '../components/Wordmark';
 import { ThemeIconButton } from '../components/ThemeIconButton';
+import { ReadinessPieMenu } from '../components/ReadinessPieMenu';
+import {
+  VerticalSplitWorkbench,
+  WorkspacePaneHeader,
+  WorkspaceThreeColumn,
+  useWorkspaceLayout,
+} from '../components/WorkspaceLayout';
 import { CommandPalette } from '../components/CommandPalette';
 import { CurriculumDrawer } from '../components/CurriculumDrawer';
 import { TraceDrawer } from '../components/TraceDrawer';
@@ -39,8 +46,24 @@ interface StudioPageProps {
 
 const CODE_STORAGE_PREFIX = 'camelcase_code_';
 
+const STUDIO_LAYOUT_DEFAULTS = {
+  colOrder: ['problem', 'workbench', 'coach'] as [string, string, string],
+  widthsById: { problem: 25, workbench: 45, coach: 30 },
+  verticalSplitPct: 63,
+};
+
 export function StudioPage({ theme, onToggleTheme }: StudioPageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
+
+  const {
+    layout,
+    isCustomized,
+    swapColumns,
+    resizeAdjacentColumns,
+    setVerticalSplitPct,
+    toggleVerticalSwap,
+    resetLayout,
+  } = useWorkspaceLayout('camelcase_layout_studio_v1', STUDIO_LAYOUT_DEFAULTS);
 
   const [workspaceId, setWorkspaceId] = useState('');
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -131,6 +154,10 @@ export function StudioPage({ theme, onToggleTheme }: StudioPageProps) {
             ? urlProb
             : sess.active_problem_slug || probs[0]?.slug || 'two-sum';
         setActiveSlug(initialSlug);
+
+        if (searchParams.get('drawer') === 'roadmap') {
+          setCurriculumOpen(true);
+        }
 
         const mast = await fetchMastery();
         if (!cancelled) setCurriculum(mast);
@@ -397,10 +424,34 @@ export function StudioPage({ theme, onToggleTheme }: StudioPageProps) {
             <span>K</span>
           </button>
 
+          {isCustomized && (
+            <button
+              type="button"
+              data-testid="reset-layout-btn"
+              onClick={resetLayout}
+              className="font-display text-[0.74rem] text-[var(--accent)] hover:underline bg-transparent border-0 p-0 cursor-pointer"
+            >
+              Reset layout
+            </button>
+          )}
+
+          <Link
+            to="/learn"
+            className="font-display text-[var(--muted)] hover:text-[var(--ink)] no-underline hidden sm:inline"
+          >
+            Learn Python
+          </Link>
+
+          <ReadinessPieMenu
+            user={user}
+            mastery={curriculum}
+            onOpenRoadmap={() => setCurriculumOpen(true)}
+          />
+
           <button
             type="button"
             onClick={() => setCurriculumOpen(true)}
-            className="font-display text-[var(--muted)] hover:text-[var(--ink)] bg-transparent border-0 p-0 cursor-pointer"
+            className="font-display text-[var(--muted)] hover:text-[var(--ink)] bg-transparent border-0 p-0 cursor-pointer hidden lg:inline"
           >
             Curriculum
           </button>
@@ -450,30 +501,45 @@ export function StudioPage({ theme, onToggleTheme }: StudioPageProps) {
         </div>
       </header>
 
-      {/* Main 3-Pane Full-Height Hairline Grid */}
-      <main className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[var(--line)]">
-        {/* Pane 1: Problem Specification & Progressive Hints (3 cols) */}
-        <section
-          aria-label="Problem specification"
-          className="lg:col-span-3 min-h-0 overflow-y-auto p-4 space-y-5"
-        >
-          {activeProblem ? (
-            <>
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="font-mono text-[0.72rem] text-[var(--muted)] truncate">
-                    {activeProblem.pattern_number
-                      ? `P${String(activeProblem.pattern_number).padStart(2, '0')} · ${activeProblem.pattern_name}`
-                      : activeProblem.topic_label}
-                  </span>
-                  <span className="font-mono text-[0.71rem] text-[var(--muted)] shrink-0">
-                    {activeProblem.optimal_time} · {activeProblem.optimal_space}
-                  </span>
-                </div>
-                <h1 className="font-display text-[1.18rem] font-semibold m-0">
-                  {activeProblem.title}
-                </h1>
-              </div>
+      {/* Dynamic Resizable & Drag-to-Reorder 3-Column IDE Grid */}
+      <WorkspaceThreeColumn
+        layout={layout}
+        onResizeAdjacent={resizeAdjacentColumns}
+        onSwapColumns={swapColumns}
+        onResetColumnPair={resetLayout}
+        columns={{
+          problem: (
+            <section
+              aria-label="Problem specification"
+              className="h-full min-h-0 flex flex-col bg-[var(--bg)]"
+            >
+              <WorkspacePaneHeader
+                paneId="problem"
+                dragKind="column"
+                title="Problem Specification"
+                rightSlot={
+                  activeProblem ? (
+                    <span className="font-mono text-[0.69rem] text-[var(--muted)]">
+                      {activeProblem.optimal_time} · {activeProblem.optimal_space}
+                    </span>
+                  ) : null
+                }
+              />
+              <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-5">
+                {activeProblem ? (
+                  <>
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span className="font-mono text-[0.72rem] text-[var(--muted)] truncate">
+                          {activeProblem.pattern_number
+                            ? `P${String(activeProblem.pattern_number).padStart(2, '0')} · ${activeProblem.pattern_name}`
+                            : activeProblem.topic_label}
+                        </span>
+                      </div>
+                      <h1 className="font-display text-[1.18rem] font-semibold m-0">
+                        {activeProblem.title}
+                      </h1>
+                    </div>
 
               <CitedMarkdown content={activeProblem.statement_md} />
 
@@ -545,103 +611,130 @@ export function StudioPage({ theme, onToggleTheme }: StudioPageProps) {
           ) : (
             <div className="text-[0.84rem] text-[var(--muted)]">Loading problem...</div>
           )}
-        </section>
-
-        {/* Pane 2: Python Editor + Verification Console (5 cols) */}
-        <section
-          aria-label="Code editor and test output"
-          className="lg:col-span-5 min-h-0 flex flex-col"
-        >
-          <div className="h-[30px] shrink-0 px-3 border-b border-[var(--line)] flex items-center justify-between text-[0.74rem] text-[var(--muted)] bg-[var(--surface)]">
-            <span className="font-mono">
-              python3 · {activeProblem?.entry_point || 'solution'}()
-            </span>
-            <div className="flex items-center gap-3">
-              {astLive && astLive.syntax_valid && (
-                <span className="font-mono text-[0.71rem]">
-                  est: {astLive.estimated_time_complexity} time · {astLive.estimated_space_complexity} space
-                </span>
-              )}
-              {activeProblem && (
-                <button
-                  type="button"
-                  onClick={() => setCode(activeProblem.starter_code)}
-                  title="Reset to starter signature"
-                  className="inline-flex items-center gap-1 text-[var(--muted)] hover:text-[var(--ink)] bg-transparent border-0 p-0 cursor-pointer font-display text-[0.73rem]"
-                >
-                  <RotateCcw size={11} />
-                  <span>Reset</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="flex-1 min-h-[240px] relative">
-            <Editor
-              height="100%"
-              defaultLanguage="python"
-              value={code}
-              onChange={(val) => setCode(val ?? '')}
-              theme={theme === 'carbon' ? 'camelcase-carbon' : 'camelcase-paper'}
-              beforeMount={handleBeforeMount}
-              loading={
-                <textarea
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  aria-label="Python code editor"
-                  spellCheck={false}
-                  className="w-full h-full p-4 bg-[var(--bg)] text-[var(--ink)] font-mono text-[0.82rem] leading-[1.58] border-0 resize-none focus:outline-none"
-                />
-              }
-              options={{
-                fontSize: 13,
-                fontFamily: 'JetBrains Mono, ui-monospace, monospace',
-                minimap: { enabled: false },
-                lineNumbersMinChars: 3,
-                scrollBeyondLastLine: false,
-                padding: { top: 12, bottom: 12 },
-                renderLineHighlight: 'line',
-                tabSize: 4,
-                automaticLayout: true,
-              }}
-            />
-          </div>
-
-          {/* Bottom Verification Console */}
-          <div className="h-[37%] min-h-[175px] shrink-0 border-t border-[var(--line)] flex flex-col bg-[var(--bg)]">
-            <div className="h-[30px] shrink-0 px-3.5 border-b border-[var(--line)] bg-[var(--surface)] flex items-center justify-between text-[0.75rem]">
-              <div className="flex items-center gap-4">
-                {[
-                  ['tests', 'Test Output'],
-                  ['ast', 'AST Complexity'],
-                  ['history', `Submissions (${submissionHistory.length})`],
-                ].map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setConsoleView(key as 'tests' | 'ast' | 'history')}
-                    className={`font-display bg-transparent border-0 p-0 cursor-pointer text-[0.75rem] ${
-                      consoleView === key
-                        ? 'text-[var(--ink)] font-semibold'
-                        : 'text-[var(--muted)]'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
               </div>
-              {execReport && (
-                <span
-                  className="font-mono text-[0.72rem]"
-                  style={{
-                    color: execReport.status === 'accepted' ? 'var(--pass)' : 'var(--fail)',
-                  }}
+            </section>
+          ),
+          workbench: (
+            <VerticalSplitWorkbench
+              columnId="workbench"
+              splitPct={layout.verticalSplitPct}
+              swapped={layout.verticalSwapped}
+              defaultSplitPct={STUDIO_LAYOUT_DEFAULTS.verticalSplitPct}
+              onChangeSplitPct={setVerticalSplitPct}
+              onToggleSwap={toggleVerticalSwap}
+              topPane={
+                <section
+                  aria-label="Code editor"
+                  className="h-full min-h-0 flex flex-col bg-[var(--bg)]"
                 >
-                  {execReport.status} · {execReport.passed_count}/{execReport.total_count} ·{' '}
-                  {execReport.runtime_ms}ms
-                </span>
-              )}
-            </div>
+                  <WorkspacePaneHeader
+                    paneId="workbench"
+                    dragKind="column"
+                    onFlipVertical={toggleVerticalSwap}
+                    title={
+                      <span className="font-mono text-[0.73rem]">
+                        python3 · {activeProblem?.entry_point || 'solution'}()
+                      </span>
+                    }
+                    rightSlot={
+                      <div className="flex items-center gap-2.5 text-[0.72rem] text-[var(--muted)]">
+                        {astLive && astLive.syntax_valid && (
+                          <span className="font-mono text-[0.69rem] hidden xl:inline">
+                            est: {astLive.estimated_time_complexity} · {astLive.estimated_space_complexity}
+                          </span>
+                        )}
+                        {activeProblem && (
+                          <button
+                            type="button"
+                            onClick={() => setCode(activeProblem.starter_code)}
+                            title="Reset to starter signature"
+                            className="inline-flex items-center gap-1 text-[var(--muted)] hover:text-[var(--ink)] bg-transparent border-0 p-0 cursor-pointer font-display text-[0.72rem]"
+                          >
+                            <RotateCcw size={11} />
+                            <span>Reset</span>
+                          </button>
+                        )}
+                      </div>
+                    }
+                  />
+
+                  <div className="flex-1 min-h-[120px] relative">
+                    <Editor
+                      height="100%"
+                      defaultLanguage="python"
+                      value={code}
+                      onChange={(val) => setCode(val ?? '')}
+                      theme={theme === 'carbon' ? 'camelcase-carbon' : 'camelcase-paper'}
+                      beforeMount={handleBeforeMount}
+                      loading={
+                        <textarea
+                          value={code}
+                          onChange={(e) => setCode(e.target.value)}
+                          aria-label="Python code editor"
+                          spellCheck={false}
+                          className="w-full h-full p-4 bg-[var(--bg)] text-[var(--ink)] font-mono text-[0.82rem] leading-[1.58] border-0 resize-none focus:outline-none"
+                        />
+                      }
+                      options={{
+                        fontSize: 13,
+                        fontFamily: 'JetBrains Mono, ui-monospace, monospace',
+                        minimap: { enabled: false },
+                        lineNumbersMinChars: 3,
+                        scrollBeyondLastLine: false,
+                        padding: { top: 12, bottom: 12 },
+                        renderLineHighlight: 'line',
+                        tabSize: 4,
+                        automaticLayout: true,
+                      }}
+                    />
+                  </div>
+                </section>
+              }
+              bottomPane={
+                <section
+                  aria-label="Verification console"
+                  className="h-full min-h-0 flex flex-col bg-[var(--bg)]"
+                >
+                  <WorkspacePaneHeader
+                    paneId="console"
+                    dragKind="vertical"
+                    onFlipVertical={toggleVerticalSwap}
+                    title={
+                      <div className="flex items-center gap-3.5">
+                        {[
+                          ['tests', 'Test Output'],
+                          ['ast', 'AST Complexity'],
+                          ['history', `Submissions (${submissionHistory.length})`],
+                        ].map(([key, label]) => (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => setConsoleView(key as 'tests' | 'ast' | 'history')}
+                            className={`font-display bg-transparent border-0 p-0 cursor-pointer text-[0.74rem] ${
+                              consoleView === key
+                                ? 'text-[var(--ink)] font-semibold'
+                                : 'text-[var(--muted)]'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    }
+                    rightSlot={
+                      execReport ? (
+                        <span
+                          className="font-mono text-[0.7rem]"
+                          style={{
+                            color: execReport.status === 'accepted' ? 'var(--pass)' : 'var(--fail)',
+                          }}
+                        >
+                          {execReport.status} · {execReport.passed_count}/{execReport.total_count} ·{' '}
+                          {execReport.runtime_ms}ms
+                        </span>
+                      ) : null
+                    }
+                  />
 
             <div className="flex-1 overflow-y-auto p-3.5 text-[0.79rem]">
               {consoleView === 'tests' && (
@@ -768,31 +861,34 @@ export function StudioPage({ theme, onToggleTheme }: StudioPageProps) {
                 </div>
               )}
             </div>
-          </div>
-        </section>
-
-        {/* Pane 3: Flat Marginal Socratic & RAG Thread (4 cols, Zero Chat Bubbles) */}
-        <section
-          aria-label="Socratic coaching and reference thread"
-          className="lg:col-span-4 min-h-0 flex flex-col bg-[var(--bg)]"
-        >
-          <div className="h-[30px] shrink-0 px-4 border-b border-[var(--line)] bg-[var(--surface)] flex items-center justify-between text-[0.74rem] text-[var(--muted)]">
-            <span className="font-display font-medium text-[var(--ink)]">
-              Socratic Notes & Corpus Search
-            </span>
-            {messages.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setMessages([]);
-                  setSessionId(null);
-                }}
-                className="font-display text-[0.72rem] text-[var(--muted)] hover:text-[var(--ink)] bg-transparent border-0 p-0 cursor-pointer"
-              >
-                Clear thread
-              </button>
-            )}
-          </div>
+                </section>
+              }
+            />
+          ),
+          coach: (
+            <section
+              aria-label="Socratic coaching and reference thread"
+              className="h-full min-h-0 flex flex-col bg-[var(--bg)]"
+            >
+              <WorkspacePaneHeader
+                paneId="coach"
+                dragKind="column"
+                title="Socratic Notes & Search"
+                rightSlot={
+                  messages.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMessages([]);
+                        setSessionId(null);
+                      }}
+                      className="font-display text-[0.72rem] text-[var(--muted)] hover:text-[var(--ink)] bg-transparent border-0 p-0 cursor-pointer"
+                    >
+                      Clear thread
+                    </button>
+                  ) : null
+                }
+              />
 
           <div className="flex-1 overflow-y-auto px-4 py-3 divide-y divide-[var(--line)]">
             {messages.length === 0 ? (
@@ -937,8 +1033,10 @@ export function StudioPage({ theme, onToggleTheme }: StudioPageProps) {
               </button>
             </form>
           </div>
-        </section>
-      </main>
+            </section>
+          ),
+        }}
+      />
 
       <CommandPalette
         open={paletteOpen}

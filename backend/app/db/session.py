@@ -83,6 +83,7 @@ class DatabaseManager:
                 self.pgvector_enabled = False
 
             await conn.run_sync(Base.metadata.create_all)
+            await self._ensure_oauth_columns(conn, is_postgres)
 
             if is_postgres:
                 await conn.execute(
@@ -98,6 +99,31 @@ class DatabaseManager:
             self.pgvector_enabled,
             self.active_url_masked,
         )
+
+    async def _ensure_oauth_columns(self, conn, is_postgres: bool) -> None:
+        """Idempotently add OAuth columns on pre-existing databases created before v0002."""
+        new_cols = [
+            ("oauth_provider", "VARCHAR(32)"),
+            ("oauth_sub", "VARCHAR(128)"),
+            ("avatar_url", "VARCHAR(512)"),
+        ]
+        if is_postgres:
+            for col_name, col_type in new_cols:
+                await conn.execute(
+                    text(f"ALTER TABLE users ADD COLUMN IF NOT EXISTS {col_name} {col_type}")
+                )
+            await conn.execute(
+                text("ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL")
+            )
+        else:
+            existing = {
+                row[1] for row in (await conn.execute(text("PRAGMA table_info(users)"))).all()
+            }
+            for col_name, col_type in new_cols:
+                if col_name not in existing:
+                    await conn.execute(
+                        text(f"ALTER TABLE users ADD COLUMN {col_name} {col_type}")
+                    )
 
     async def close(self) -> None:
         """Dispose connection pool cleanly."""

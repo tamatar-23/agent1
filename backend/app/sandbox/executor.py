@@ -234,6 +234,10 @@ def _run_single_case(ns, entry, raw_inputs, in_adapters, out_adapter):
         return _dump_list_node(ret)
     if out_adapter == "tree_node":
         return _dump_tree_node(ret)
+    if out_adapter == "tuple":
+        if not isinstance(ret, tuple):
+            raise TypeError(f"Expected a tuple return (for example `return a, b`), got {type(ret).__name__}")
+        return list(ret)
     return ret
 
 
@@ -369,6 +373,15 @@ async def execute_candidate_code(
             "cases": [],
             "ast_analysis": {},
         }
+    return await execute_problem_spec(problem, code, include_hidden=include_hidden)
+
+
+async def execute_problem_spec(
+    problem: ProblemSpec,
+    code: str,
+    include_hidden: bool = False,
+) -> dict[str, Any]:
+    """Validate AST and execute any ProblemSpec (studio problem or learn micro-drill) in the sandbox."""
 
     ast_report = analyze_python_code(code)
     if not ast_report.syntax_valid:

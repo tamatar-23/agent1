@@ -33,13 +33,18 @@ class Settings(BaseSettings):
         alias="SQLITE_FALLBACK_PATH",
     )
 
-    # Security / JWT
+    # Security / JWT / OAuth 2.0
     jwt_secret: str = Field(
         default="camelcase-dev-secret-override-in-production-9f8e7d6c5b4a",
         alias="JWT_SECRET",
     )
     jwt_algorithm: str = "HS256"
     jwt_expire_hours: int = 168
+    public_base_url: str = Field(default="http://127.0.0.1:8000", alias="PUBLIC_BASE_URL")
+    github_client_id: str = Field(default="", alias="GITHUB_CLIENT_ID")
+    github_client_secret: str = Field(default="", alias="GITHUB_CLIENT_SECRET")
+    google_client_id: str = Field(default="", alias="GOOGLE_CLIENT_ID")
+    google_client_secret: str = Field(default="", alias="GOOGLE_CLIENT_SECRET")
 
     # LLM Providers
     default_provider: ProviderName = Field(default="local", alias="LLM_PROVIDER")

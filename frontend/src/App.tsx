@@ -1,11 +1,18 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { LandingPage } from './pages/LandingPage';
-import { getStoredTheme, setStoredTheme } from './lib/api';
+import { consumeOAuthHashToken, getStoredTheme, setStoredTheme } from './lib/api';
 import type { ThemeMode } from './lib/types';
+
+// Capture `#oauth_token=...` synchronously before child route effects initialize session
+consumeOAuthHashToken();
 
 const StudioPage = lazy(() =>
   import('./pages/StudioPage').then((m) => ({ default: m.StudioPage })),
+);
+
+const LearnPage = lazy(() =>
+  import('./pages/LearnPage').then((m) => ({ default: m.LearnPage })),
 );
 
 export function App() {
@@ -45,6 +52,10 @@ export function App() {
           <Route
             path="/"
             element={<LandingPage theme={theme} onToggleTheme={toggleTheme} />}
+          />
+          <Route
+            path="/learn"
+            element={<LearnPage theme={theme} onToggleTheme={toggleTheme} />}
           />
           <Route
             path="/studio"

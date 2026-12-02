@@ -4,7 +4,7 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-Async_SSE-111317?style=flat-square&logo=fastapi&logoColor=5E9E79)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL_16-pgvector-111317?style=flat-square&logo=postgresql&logoColor=C87D55)
 ![React](https://img.shields.io/badge/React_19-TypeScript-111317?style=flat-square&logo=react&logoColor=EFECE6)
-![Tests](https://img.shields.io/badge/Pytest-109_Passed-111317?style=flat-square)
+![Tests](https://img.shields.io/badge/Pytest-127_Passed-111317?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-111317?style=flat-square)
 
 **camelCase** is a full-stack technical interview studio and hybrid retrieval engine. Candidates write and verify Python solutions against 48 hidden test suites across all 47 core interview patterns inside an isolated runner, inspect static AST complexity bounds, track mastery across a 16-domain prerequisite DAG using SM-2 spaced repetition, and query a 30-guide algorithm corpus indexed with PostgreSQL `pgvector` and Okapi BM25.
@@ -14,8 +14,14 @@
 ## Product Surfaces
 
 - **Editorial Overview (`/`)**: Minimalist three-screen product overview set in `Satoshi`, `Instrument Serif Italic`, and `Inter` with an interactive preview frame (`0 FAIL, 0 WARN` under `tasteskill` copy lint).
+- **Beginner Python-to-DSA Academy (`/learn`)**: Interactive 4-track, 14-lesson Python curriculum teaching variables, guard clauses, how functions return values (early exits, booleans, lists, and tuple packing/unpacking), core standard library modules (`collections.Counter`, `defaultdict`, `deque`, `heapq`, `bisect`, `functools.cache`), and `ListNode`/`TreeNode` pointer classes with animated flowing cubic-Bezier execution graphs and runnable Monaco micro-drills.
 - **Single-Screen Studio (`/studio`)**: Zero-tab three-pane IDE combining problem specifications, a custom-themed Monaco Python editor with live test/AST verification, and a flat marginal Socratic & reference thread.
-- **Command Palette (`Cmd+K` / `Ctrl+K`) & Shortcuts**: Keyboard-driven navigation across all 48 pattern-tagged problems (`P01..P50`), test execution triggers (`Ctrl+Enter` / `Ctrl+Shift+Enter`), instant global surface theme switching via **`Ctrl+Alt+T`** or the header icon (`Matte Carbon` / `Warm Paper`), LLM gateway settings, and slide-over engineering drawers.
+- **Navbar Readiness Completion Pie Chart & OAuth 2.0**: Segmented SVG circular readiness indicator in the shared top bar opening a NeetCode-inspired Easy / Medium / Hard + Python Foundations (`X/14`) popover, paired with `PBKDF2-HMAC-SHA256` + `HS256` JWT and GitHub / Google OAuth 2.0 authentication.
+- **Command Palette (`Cmd+K` / `Ctrl+K`) & Shortcuts**: Keyboard-driven navigation across all 48 pattern-tagged problems (`P01..P50`), `/learn` academy lessons, test execution triggers (`Ctrl+Enter` / `Ctrl+Shift+Enter`), instant global surface theme switching via **`Ctrl+Alt+T`** or the header icon (`Matte Carbon` / `Warm Paper`), LLM gateway settings, and slide-over engineering drawers.
+
+| Beginner Python Academy (`/learn`) | Navbar Readiness Completion Popover |
+| :---: | :---: |
+| ![Python Academy](docs/assets/learn_python_academy.png) | ![Readiness Pie Popover](docs/assets/readiness_pie_popover.png) |
 
 | Single-Screen Studio (`/studio`) | 9-Node LangGraph Trace Drawer |
 | :---: | :---: |

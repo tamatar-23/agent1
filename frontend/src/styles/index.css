@@ -158,8 +158,23 @@ pre,
   animation: ccFadeUp 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes ccFlowDash {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.cc-flow-edge {
+  stroke-dasharray: 5 7;
+  animation: ccFlowDash 1.35s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cc-enter,
+  .cc-flow-edge,
   .cc-btn-primary,
   .cc-btn-ghost {
     animation: none !important;

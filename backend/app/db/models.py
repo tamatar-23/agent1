@@ -59,14 +59,17 @@ class Base(DeclarativeBase):
 
 
 class User(Base):
-    """Optional registered account able to claim and sync workspaces."""
+    """Optional registered or OAuth-authenticated account able to claim and sync workspaces."""
 
     __tablename__ = "users"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     display_name: Mapped[str] = mapped_column(String(120), nullable=False)
-    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    oauth_provider: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    oauth_sub: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    avatar_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     workspaces: Mapped[list[Workspace]] = relationship(back_populates="user")

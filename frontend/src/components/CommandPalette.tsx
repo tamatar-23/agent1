@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { ProblemSpec, ThemeMode } from '../lib/types';
 
 export interface PaletteAction {
@@ -45,6 +46,7 @@ export function CommandPalette({
   const [query, setQuery] = useState(initialQuery);
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (open) {
@@ -74,6 +76,16 @@ export function CommandPalette({
         onSelect: () => {
           onClose();
           onSubmitCode();
+        },
+      },
+      {
+        id: 'act-learn',
+        group: 'Academy',
+        label: 'Open Python-to-DSA interactive academy',
+        meta: '14 lessons + flowing graphs',
+        onSelect: () => {
+          onClose();
+          navigate('/learn');
         },
       },
       {
@@ -159,6 +171,7 @@ export function CommandPalette({
     onOpenAccount,
     onToggleTheme,
     onSelectProblem,
+    navigate,
   ]);
 
   useEffect(() => {

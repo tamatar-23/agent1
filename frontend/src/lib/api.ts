@@ -1,8 +1,11 @@
 import type {
   ASTAnalysis,
+  AuthProvidersStatus,
   CurriculumSnapshot,
   EvalReport,
   ExecutionReport,
+  LearnDrillRunReport,
+  LearnOverview,
   NodeSpan,
   ProblemSpec,
   ProviderConfig,
@@ -50,6 +53,38 @@ export function clearJwtToken(): void {
   localStorage.removeItem(JWT_TOKEN_KEY);
 }
 
+export function saveJwtToken(token: string): void {
+  localStorage.setItem(JWT_TOKEN_KEY, token);
+}
+
+export function consumeOAuthHashToken(): boolean {
+  if (typeof window === 'undefined') return false;
+  const hash = window.location.hash;
+  if (!hash || !hash.includes('oauth_token=')) return false;
+  const params = new URLSearchParams(hash.replace(/^#/, ''));
+  const token = params.get('oauth_token');
+  const cleanUrl = `${window.location.pathname}${window.location.search}`;
+  window.history.replaceState(null, '', cleanUrl);
+  if (token && token.split('.').length === 3) {
+    saveJwtToken(token);
+    return true;
+  }
+  return false;
+}
+
+export function buildOAuthAuthorizeHref(
+  provider: 'github' | 'google',
+  returnPath?: string,
+): string {
+  const guest = localStorage.getItem(GUEST_TOKEN_KEY) ?? '';
+  const targetPath =
+    returnPath ?? `${window.location.origin}${window.location.pathname}${window.location.search}`;
+  const qs = new URLSearchParams();
+  if (guest) qs.set('guest_token', guest);
+  qs.set('return_to', targetPath);
+  return `/api/auth/oauth/${provider}/authorize?${qs.toString()}`;
+}
+
 function buildHeaders(includeLlmHeaders = false): Record<string, string> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -85,10 +120,17 @@ export async function initWorkspaceSession(): Promise<{
   active_problem_slug: string;
   user: UserProfile | null;
 }> {
-  const resp = await fetch('/api/auth/session', {
+  let resp = await fetch('/api/auth/session', {
     method: 'POST',
     headers: buildHeaders(),
   });
+  if (resp.status === 401 && localStorage.getItem(JWT_TOKEN_KEY)) {
+    clearJwtToken();
+    resp = await fetch('/api/auth/session', {
+      method: 'POST',
+      headers: buildHeaders(),
+    });
+  }
   if (!resp.ok) {
     throw new Error('Failed to initialize workspace session');
   }
@@ -201,6 +243,35 @@ export async function fetchSubmissions(problemSlug: string): Promise<
 export async function fetchMastery(): Promise<CurriculumSnapshot> {
   const resp = await fetch('/api/mastery', { headers: buildHeaders() });
   return resp.json();
+}
+
+export async function fetchAuthProviders(): Promise<AuthProvidersStatus> {
+  const resp = await fetch('/api/auth/providers');
+  return resp.json();
+}
+
+export async function fetchLearnOverview(): Promise<LearnOverview> {
+  const resp = await fetch('/api/learn', { headers: buildHeaders() });
+  if (!resp.ok) {
+    throw new Error('Failed to load Python curriculum');
+  }
+  return resp.json();
+}
+
+export async function runLearnDrill(
+  lessonSlug: string,
+  code: string,
+): Promise<LearnDrillRunReport> {
+  const resp = await fetch('/api/learn/run', {
+    method: 'POST',
+    headers: buildHeaders(),
+    body: JSON.stringify({ lesson_slug: lessonSlug, code }),
+  });
+  const data = await resp.json();
+  if (!resp.ok) {
+    throw new Error(data.detail || 'Failed to execute Python drill');
+  }
+  return data as LearnDrillRunReport;
 }
 
 export async function searchHybridRag(

@@ -13,6 +13,14 @@ export interface UserProfile {
   id: string;
   email: string;
   display_name: string;
+  oauth_provider?: 'github' | 'google' | string | null;
+  avatar_url?: string | null;
+}
+
+export interface AuthProvidersStatus {
+  jwt_enabled: boolean;
+  github: { enabled: boolean; configured: boolean; dev_sandbox: boolean };
+  google: { enabled: boolean; configured: boolean; dev_sandbox: boolean };
 }
 
 export interface SampleCase {
@@ -161,10 +169,28 @@ export interface SkillNodeStatus {
   interval_days: number;
 }
 
+export interface DifficultyBucket {
+  solved: number;
+  total: number;
+}
+
+export interface PythonTrackProgress {
+  completed: number;
+  total: number;
+  completed_slugs: string[];
+}
+
 export interface CurriculumSnapshot {
   readiness_score: number;
   problems_solved_count: number;
+  total_problems_count?: number;
   solved_problem_slugs: string[];
+  difficulty_breakdown?: {
+    easy: DifficultyBucket;
+    medium: DifficultyBucket;
+    hard: DifficultyBucket;
+  };
+  python_track?: PythonTrackProgress;
   nodes: SkillNodeStatus[];
   edges: { source: string; target: string }[];
   recommendations: {
@@ -174,6 +200,82 @@ export interface CurriculumSnapshot {
     recommended_problem_slug: string;
     reason: string;
   }[];
+}
+
+export interface LearnFlowNode {
+  id: string;
+  label: string;
+  sublabel: string;
+  x: number;
+  y: number;
+}
+
+export interface LearnFlowEdge {
+  source: string;
+  target: string;
+  label?: string;
+}
+
+export interface LearnFlowStep {
+  title: string;
+  active_node: string;
+  code_line: string;
+  memory_state: Record<string, string>;
+  return_preview: string;
+  caption: string;
+}
+
+export interface LearnTrack {
+  slug: string;
+  order: number;
+  title: string;
+  subtitle: string;
+  lesson_slugs: string[];
+  completed_count: number;
+  total_count: number;
+}
+
+export interface LearnLesson {
+  number: number;
+  slug: string;
+  track_slug: string;
+  track_title: string;
+  title: string;
+  subtitle: string;
+  library_focus: string;
+  reading_minutes: number;
+  guide_md: string;
+  return_pattern_note: string;
+  flow_nodes: LearnFlowNode[];
+  flow_edges: LearnFlowEdge[];
+  flow_steps: LearnFlowStep[];
+  drill_prompt: string;
+  entry_point: string;
+  starter_code: string;
+  solution_hint: string;
+  sample_cases: SampleCase[];
+  next_studio_problem_slug: string;
+  next_studio_problem_title: string;
+  completed: boolean;
+}
+
+export interface LearnOverview {
+  tracks: LearnTrack[];
+  lessons: LearnLesson[];
+  roadmap_edges: { source: string; target: string }[];
+  completed_slugs: string[];
+  completed_count: number;
+  total_count: number;
+}
+
+export interface LearnDrillRunReport extends ExecutionReport {
+  lesson_slug: string;
+  completed: boolean;
+  newly_completed: boolean;
+  completed_count: number;
+  total_lessons: number;
+  readiness_score: number;
+  python_track: PythonTrackProgress;
 }
 
 export interface EvalReport {

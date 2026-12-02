@@ -15,6 +15,7 @@ from app.api import (
     routes_auth,
     routes_chat,
     routes_eval,
+    routes_learn,
     routes_mastery,
     routes_problems,
     routes_rag,
@@ -59,6 +60,7 @@ app.add_middleware(
 )
 
 app.include_router(routes_auth.router)
+app.include_router(routes_learn.router)
 app.include_router(routes_problems.router)
 app.include_router(routes_sandbox.router)
 app.include_router(routes_mastery.router)

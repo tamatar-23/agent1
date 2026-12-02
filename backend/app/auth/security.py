@@ -42,8 +42,10 @@ def hash_password(password: str) -> str:
     return f"pbkdf2_sha256${PBKDF2_ITERATIONS}${_b64url_encode(salt)}${_b64url_encode(digest)}"
 
 
-def verify_password(password: str, stored_hash: str) -> bool:
+def verify_password(password: str, stored_hash: str | None) -> bool:
     """Constant-time verification of PBKDF2 password hash."""
+    if not stored_hash:
+        return False
     try:
         scheme, iter_str, salt_b64, digest_b64 = stored_hash.split("$", 3)
         if scheme != "pbkdf2_sha256":

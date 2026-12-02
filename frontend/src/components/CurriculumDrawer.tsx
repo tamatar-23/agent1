@@ -97,16 +97,32 @@ export function CurriculumDrawer({
                     const src = NODE_COORDS[edge.source];
                     const dst = NODE_COORDS[edge.target];
                     if (!src || !dst) return null;
+                    const x1 = src.x;
+                    const y1 = src.y + 18;
+                    const x2 = dst.x;
+                    const y2 = dst.y - 18;
+                    const midY = (y1 + y2) / 2;
+                    const d = `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`;
+                    const isRelated =
+                      selectedNode?.slug === edge.source || selectedNode?.slug === edge.target;
                     return (
-                      <line
-                        key={`${edge.source}->${edge.target}`}
-                        x1={src.x}
-                        y1={src.y + 18}
-                        x2={dst.x}
-                        y2={dst.y - 18}
-                        stroke="var(--line-strong)"
-                        strokeWidth="1.15"
-                      />
+                      <g key={`${edge.source}->${edge.target}`}>
+                        <path
+                          d={d}
+                          fill="none"
+                          stroke={isRelated ? 'var(--accent)' : 'var(--line-strong)'}
+                          strokeWidth={isRelated ? '1.4' : '1.1'}
+                        />
+                        {isRelated && (
+                          <path
+                            d={d}
+                            fill="none"
+                            stroke="var(--accent)"
+                            strokeWidth="1.5"
+                            className="cc-flow-edge"
+                          />
+                        )}
+                      </g>
                     );
                   })}
 
